@@ -1,0 +1,1087 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>LoanApp — Financial Solutions</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;600;700&family=DM+Sans:wght@300;400;500;600&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg:       #0a0d14;
+      --surface:  #111520;
+      --card:     #161c2d;
+      --border:   #1e2740;
+      --accent:   #c9a84c;
+      --accent2:  #e8c87a;
+      --green:    #2ecc71;
+      --red:      #e74c3c;
+      --blue:     #3b82f6;
+      --text:     #e8eaf0;
+      --muted:    #6b7a99;
+      --serif:    'Playfair Display', serif;
+      --sans:     'DM Sans', sans-serif;
+      --mono:     'DM Mono', monospace;
+    }
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html { scroll-behavior: smooth; }
+    body {
+      font-family: var(--sans);
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      line-height: 1.6;
+    }
+
+    /* ── Noise texture overlay ── */
+    body::before {
+      content: '';
+      position: fixed; inset: 0; z-index: 0; pointer-events: none;
+      background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='0.04'/%3E%3C/svg%3E");
+      opacity: 0.4;
+    }
+
+    /* ── Layout ── */
+    #app { position: relative; z-index: 1; }
+
+    /* ── Auth Screen ── */
+    #auth-screen {
+      min-height: 100vh; display: grid;
+      grid-template-columns: 1fr 1fr;
+    }
+    .auth-brand {
+      background: linear-gradient(135deg, #0d1526 0%, #0a1020 50%, #0c0e18 100%);
+      display: flex; flex-direction: column; justify-content: center;
+      padding: 4rem; position: relative; overflow: hidden;
+    }
+    .auth-brand::after {
+      content: ''; position: absolute;
+      width: 500px; height: 500px; border-radius: 50%;
+      background: radial-gradient(circle, rgba(201,168,76,0.08) 0%, transparent 70%);
+      top: -100px; left: -100px; pointer-events: none;
+    }
+    .brand-logo {
+      display: flex; align-items: center; gap: 12px; margin-bottom: 3rem;
+    }
+    .brand-logo-icon {
+      width: 44px; height: 44px; background: var(--accent);
+      border-radius: 10px; display: grid; place-items: center;
+      font-size: 20px;
+    }
+    .brand-logo-text { font-family: var(--serif); font-size: 1.5rem; color: var(--text); }
+    .brand-tagline {
+      font-family: var(--serif); font-size: 3rem; line-height: 1.2;
+      color: var(--text); font-weight: 700; margin-bottom: 1.5rem;
+    }
+    .brand-tagline span { color: var(--accent); }
+    .brand-sub { color: var(--muted); font-size: 1rem; max-width: 380px; }
+    .brand-stats {
+      display: grid; grid-template-columns: 1fr 1fr; gap: 1rem;
+      margin-top: 3rem;
+    }
+    .brand-stat {
+      background: rgba(255,255,255,0.04);
+      border: 1px solid var(--border);
+      border-radius: 12px; padding: 1rem 1.25rem;
+    }
+    .brand-stat-val { font-family: var(--mono); font-size: 1.5rem; color: var(--accent); font-weight: 600; }
+    .brand-stat-label { font-size: 0.75rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.08em; }
+
+    .auth-form-side {
+      display: flex; align-items: center; justify-content: center;
+      padding: 2rem; background: var(--bg);
+    }
+    .auth-card {
+      width: 100%; max-width: 420px;
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: 20px; padding: 2.5rem;
+    }
+    .auth-tabs {
+      display: flex; gap: 0; background: var(--bg);
+      border-radius: 10px; padding: 4px; margin-bottom: 2rem;
+    }
+    .auth-tab {
+      flex: 1; padding: 0.6rem; border: none; background: transparent;
+      color: var(--muted); cursor: pointer; border-radius: 8px;
+      font-family: var(--sans); font-size: 0.9rem; transition: all 0.2s;
+    }
+    .auth-tab.active {
+      background: var(--accent); color: #000; font-weight: 600;
+    }
+
+    /* ── Forms ── */
+    .form-group { margin-bottom: 1.25rem; }
+    .form-label {
+      display: block; font-size: 0.8rem; color: var(--muted);
+      text-transform: uppercase; letter-spacing: 0.06em; margin-bottom: 0.5rem;
+    }
+    .form-input {
+      width: 100%; padding: 0.75rem 1rem;
+      background: var(--bg); border: 1px solid var(--border);
+      border-radius: 10px; color: var(--text); font-family: var(--sans);
+      font-size: 0.95rem; transition: border-color 0.2s, box-shadow 0.2s;
+      outline: none;
+    }
+    .form-input:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px rgba(201,168,76,0.1);
+    }
+    select.form-input { cursor: pointer; }
+
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center;
+      gap: 8px; padding: 0.75rem 1.5rem;
+      border: none; border-radius: 10px; cursor: pointer;
+      font-family: var(--sans); font-size: 0.95rem; font-weight: 600;
+      transition: all 0.2s; text-decoration: none;
+    }
+    .btn-primary {
+      background: var(--accent); color: #000;
+      box-shadow: 0 4px 15px rgba(201,168,76,0.2);
+    }
+    .btn-primary:hover { background: var(--accent2); transform: translateY(-1px); }
+    .btn-ghost {
+      background: transparent; color: var(--muted);
+      border: 1px solid var(--border);
+    }
+    .btn-ghost:hover { border-color: var(--accent); color: var(--accent); }
+    .btn-success { background: var(--green); color: #000; }
+    .btn-danger { background: var(--red); color: white; }
+    .btn-sm { padding: 0.4rem 0.9rem; font-size: 0.82rem; }
+    .btn-full { width: 100%; }
+
+    /* ── Main App ── */
+    #main-app { display: none; min-height: 100vh; }
+    .sidebar {
+      position: fixed; left: 0; top: 0; bottom: 0; width: 240px;
+      background: var(--surface); border-right: 1px solid var(--border);
+      display: flex; flex-direction: column; z-index: 100;
+    }
+    .sidebar-logo {
+      padding: 1.5rem; display: flex; align-items: center; gap: 10px;
+      border-bottom: 1px solid var(--border);
+    }
+    .sidebar-logo-icon {
+      width: 34px; height: 34px; background: var(--accent);
+      border-radius: 8px; display: grid; place-items: center; font-size: 16px;
+    }
+    .sidebar-logo-text { font-family: var(--serif); font-size: 1.1rem; }
+    .sidebar-nav { flex: 1; padding: 1rem 0.75rem; display: flex; flex-direction: column; gap: 2px; }
+    .nav-item {
+      display: flex; align-items: center; gap: 10px;
+      padding: 0.7rem 1rem; border-radius: 10px;
+      color: var(--muted); cursor: pointer; transition: all 0.2s;
+      font-size: 0.9rem; border: none; background: none; width: 100%; text-align: left;
+    }
+    .nav-item:hover { background: rgba(255,255,255,0.04); color: var(--text); }
+    .nav-item.active { background: rgba(201,168,76,0.12); color: var(--accent); }
+    .nav-item .nav-icon { width: 18px; text-align: center; font-size: 1rem; }
+    .sidebar-user {
+      padding: 1rem; border-top: 1px solid var(--border);
+      display: flex; align-items: center; gap: 10px;
+    }
+    .user-avatar {
+      width: 36px; height: 36px; border-radius: 50%;
+      background: linear-gradient(135deg, var(--accent), #8b6914);
+      display: grid; place-items: center; font-weight: 700; font-size: 0.85rem; color: #000;
+      flex-shrink: 0;
+    }
+    .user-info { flex: 1; min-width: 0; }
+    .user-name { font-size: 0.85rem; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .user-role { font-size: 0.72rem; color: var(--muted); }
+    .logout-btn { background: none; border: none; color: var(--muted); cursor: pointer; font-size: 1rem; padding: 4px; }
+    .logout-btn:hover { color: var(--red); }
+
+    .main-content { margin-left: 240px; padding: 2rem; min-height: 100vh; }
+    .page { display: none; }
+    .page.active { display: block; animation: fadeIn 0.3s ease; }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+
+    .page-header { margin-bottom: 2rem; }
+    .page-title { font-family: var(--serif); font-size: 2rem; font-weight: 700; }
+    .page-subtitle { color: var(--muted); font-size: 0.95rem; margin-top: 0.25rem; }
+
+    /* ── Stats Cards ── */
+    .stats-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 1rem; margin-bottom: 2rem; }
+    .stat-card {
+      background: var(--card); border: 1px solid var(--border);
+      border-radius: 14px; padding: 1.25rem 1.5rem; position: relative; overflow: hidden;
+    }
+    .stat-card::before {
+      content: ''; position: absolute; top: 0; left: 0; right: 0; height: 3px;
+    }
+    .stat-card.gold::before { background: var(--accent); }
+    .stat-card.green::before { background: var(--green); }
+    .stat-card.red::before { background: var(--red); }
+    .stat-card.blue::before { background: var(--blue); }
+    .stat-label { font-size: 0.75rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.08em; }
+    .stat-value { font-family: var(--mono); font-size: 1.8rem; font-weight: 600; margin: 0.25rem 0; }
+    .stat-change { font-size: 0.78rem; color: var(--muted); }
+
+    /* ── Table ── */
+    .table-card {
+      background: var(--card); border: 1px solid var(--border);
+      border-radius: 16px; overflow: hidden;
+    }
+    .table-header {
+      padding: 1.25rem 1.5rem; border-bottom: 1px solid var(--border);
+      display: flex; align-items: center; justify-content: space-between; gap: 1rem;
+    }
+    .table-title { font-family: var(--serif); font-size: 1.1rem; font-weight: 600; }
+    .table-filters { display: flex; gap: 0.5rem; }
+    .filter-btn {
+      padding: 0.35rem 0.85rem; border-radius: 6px;
+      border: 1px solid var(--border); background: transparent;
+      color: var(--muted); font-size: 0.78rem; cursor: pointer; transition: all 0.15s;
+      font-family: var(--sans);
+    }
+    .filter-btn.active { background: var(--accent); border-color: var(--accent); color: #000; font-weight: 600; }
+    table { width: 100%; border-collapse: collapse; }
+    thead th {
+      padding: 0.75rem 1.5rem; text-align: left; font-size: 0.72rem;
+      text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted);
+      background: rgba(255,255,255,0.02); border-bottom: 1px solid var(--border);
+    }
+    tbody td { padding: 1rem 1.5rem; border-bottom: 1px solid rgba(30,39,64,0.5); font-size: 0.9rem; }
+    tbody tr:last-child td { border-bottom: none; }
+    tbody tr:hover { background: rgba(255,255,255,0.02); }
+
+    /* ── Badges ── */
+    .badge {
+      display: inline-flex; align-items: center; gap: 5px;
+      padding: 0.25rem 0.7rem; border-radius: 20px;
+      font-size: 0.72rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em;
+    }
+    .badge::before { content: ''; width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+    .badge-pending    { background: rgba(234,179,8,0.15); color: #eab308; }
+    .badge-underreview { background: rgba(59,130,246,0.15); color: #60a5fa; }
+    .badge-approved   { background: rgba(46,204,113,0.15); color: var(--green); }
+    .badge-rejected   { background: rgba(231,76,60,0.15); color: var(--red); }
+    .badge-active     { background: rgba(201,168,76,0.15); color: var(--accent); }
+    .badge-closed     { background: rgba(107,122,153,0.15); color: var(--muted); }
+    .badge-disbursed  { background: rgba(46,204,113,0.15); color: var(--green); }
+    .badge-paid       { background: rgba(46,204,113,0.15); color: var(--green); }
+    .badge-upcoming   { background: rgba(59,130,246,0.15); color: #60a5fa; }
+    .badge-overdue    { background: rgba(231,76,60,0.15); color: var(--red); }
+
+    /* ── Loan Application Form ── */
+    .form-section-title {
+      font-family: var(--serif); font-size: 1rem; color: var(--accent);
+      margin-bottom: 1rem; padding-bottom: 0.5rem; border-bottom: 1px solid var(--border);
+    }
+    .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
+    .form-grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 1rem; }
+    .form-full { grid-column: 1 / -1; }
+
+    .loan-calc {
+      background: rgba(201,168,76,0.06); border: 1px solid rgba(201,168,76,0.2);
+      border-radius: 12px; padding: 1.25rem 1.5rem; margin-top: 1.5rem;
+      display: grid; grid-template-columns: repeat(3, 1fr); gap: 1rem;
+    }
+    .calc-item-label { font-size: 0.75rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.06em; }
+    .calc-item-val { font-family: var(--mono); font-size: 1.4rem; color: var(--accent); font-weight: 600; margin-top: 4px; }
+
+    /* ── Modal ── */
+    .modal-overlay {
+      position: fixed; inset: 0; background: rgba(0,0,0,0.7); backdrop-filter: blur(4px);
+      z-index: 200; display: none; align-items: center; justify-content: center; padding: 1rem;
+    }
+    .modal-overlay.open { display: flex; }
+    .modal {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: 20px; width: 100%; max-width: 600px;
+      max-height: 90vh; overflow-y: auto; padding: 2rem;
+      animation: modalIn 0.25s ease;
+    }
+    @keyframes modalIn { from { opacity:0; transform: scale(0.96); } to { opacity:1; transform: scale(1); } }
+    .modal-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 1.5rem; }
+    .modal-title { font-family: var(--serif); font-size: 1.3rem; }
+    .modal-close { background: none; border: none; color: var(--muted); cursor: pointer; font-size: 1.3rem; }
+    .modal-close:hover { color: var(--text); }
+
+    /* ── Detail view ── */
+    .detail-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; margin-bottom: 1.5rem; }
+    .detail-item {}
+    .detail-label { font-size: 0.75rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.06em; }
+    .detail-value { font-size: 0.95rem; margin-top: 3px; }
+    .detail-value.big { font-family: var(--mono); font-size: 1.4rem; color: var(--accent); }
+
+    .payment-row {
+      display: grid; grid-template-columns: 40px 1fr 1fr 1fr 1fr 80px;
+      align-items: center; padding: 0.7rem 1rem; border-radius: 8px;
+      font-size: 0.85rem; margin-bottom: 4px;
+      background: rgba(255,255,255,0.02);
+    }
+    .payment-row.paid { opacity: 0.6; }
+    .payment-num { font-family: var(--mono); color: var(--muted); }
+
+    /* ── Review panel ── */
+    .review-actions { display: flex; gap: 0.75rem; margin-top: 1rem; }
+
+    /* ── Toast ── */
+    #toast {
+      position: fixed; bottom: 2rem; right: 2rem; z-index: 999;
+      background: var(--card); border: 1px solid var(--border);
+      border-radius: 12px; padding: 1rem 1.5rem;
+      box-shadow: 0 10px 40px rgba(0,0,0,0.4);
+      transform: translateY(20px); opacity: 0;
+      transition: all 0.3s ease; pointer-events: none;
+      display: flex; align-items: center; gap: 10px; min-width: 260px;
+    }
+    #toast.show { transform: translateY(0); opacity: 1; }
+    #toast.success { border-left: 4px solid var(--green); }
+    #toast.error   { border-left: 4px solid var(--red); }
+    #toast.info    { border-left: 4px solid var(--blue); }
+
+    /* ── Empty state ── */
+    .empty-state { text-align: center; padding: 4rem 2rem; color: var(--muted); }
+    .empty-icon { font-size: 3rem; margin-bottom: 1rem; }
+    .empty-text { font-size: 1.1rem; }
+
+    /* Loading */
+    .spinner {
+      width: 20px; height: 20px; border: 2px solid rgba(201,168,76,0.3);
+      border-top-color: var(--accent); border-radius: 50%;
+      animation: spin 0.7s linear infinite; display: inline-block;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    /* Progress bar for credit score */
+    .credit-bar {
+      height: 6px; border-radius: 3px; background: var(--border); margin-top: 6px; overflow: hidden;
+    }
+    .credit-fill { height: 100%; border-radius: 3px; transition: width 0.5s ease; }
+
+    @media (max-width: 900px) {
+      #auth-screen { grid-template-columns: 1fr; }
+      .auth-brand { display: none; }
+      .stats-grid { grid-template-columns: 1fr 1fr; }
+      .sidebar { transform: translateX(-100%); }
+      .main-content { margin-left: 0; }
+    }
+  </style>
+</head>
+<body>
+<div id="app">
+
+  <!-- ═══════════════ AUTH SCREEN ═══════════════ -->
+  <div id="auth-screen">
+    <div class="auth-brand">
+      <div class="brand-logo">
+        <div class="brand-logo-icon">⬡</div>
+        <span class="brand-logo-text">LoanApp</span>
+      </div>
+      <div class="brand-tagline">Smart lending<br>for the <span>modern era</span></div>
+      <p class="brand-sub">Fast approvals, transparent terms, and a seamless experience from application to repayment.</p>
+      <div class="brand-stats">
+        <div class="brand-stat">
+          <div class="brand-stat-val">$2.4B+</div>
+          <div class="brand-stat-label">Disbursed</div>
+        </div>
+        <div class="brand-stat">
+          <div class="brand-stat-val">98.2%</div>
+          <div class="brand-stat-label">Satisfaction</div>
+        </div>
+        <div class="brand-stat">
+          <div class="brand-stat-val">72h</div>
+          <div class="brand-stat-label">Avg Approval</div>
+        </div>
+        <div class="brand-stat">
+          <div class="brand-stat-val">40K+</div>
+          <div class="brand-stat-label">Borrowers</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="auth-form-side">
+      <div class="auth-card">
+        <div class="auth-tabs">
+          <button class="auth-tab active" onclick="switchTab('login')">Sign In</button>
+          <button class="auth-tab" onclick="switchTab('register')">Register</button>
+        </div>
+
+        <!-- Login Form -->
+        <div id="login-form">
+          <div class="form-group">
+            <label class="form-label">Email Address</label>
+            <input type="email" class="form-input" id="login-email" placeholder="you@example.com" />
+          </div>
+          <div class="form-group">
+            <label class="form-label">Password</label>
+            <input type="password" class="form-input" id="login-password" placeholder="••••••••" />
+          </div>
+          <div style="margin-top:0.5rem;margin-bottom:1.25rem;font-size:0.78rem;color:var(--muted)">
+            Demo: <code style="color:var(--accent)">admin@loanapp.com</code> / <code style="color:var(--accent)">Admin@123</code>
+          </div>
+          <button class="btn btn-primary btn-full" onclick="doLogin()" id="login-btn">Sign In</button>
+        </div>
+
+        <!-- Register Form -->
+        <div id="register-form" style="display:none">
+          <div class="form-group">
+            <label class="form-label">Full Name</label>
+            <input type="text" class="form-input" id="reg-name" placeholder="John Doe" />
+          </div>
+          <div class="form-group">
+            <label class="form-label">Email Address</label>
+            <input type="email" class="form-input" id="reg-email" placeholder="you@example.com" />
+          </div>
+          <div class="form-group">
+            <label class="form-label">Phone</label>
+            <input type="tel" class="form-input" id="reg-phone" placeholder="+1-555-0000" />
+          </div>
+          <div class="form-group">
+            <label class="form-label">Password</label>
+            <input type="password" class="form-input" id="reg-password" placeholder="Min. 8 characters" />
+          </div>
+          <button class="btn btn-primary btn-full" onclick="doRegister()" id="reg-btn">Create Account</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══════════════ MAIN APP ═══════════════ -->
+  <div id="main-app">
+    <!-- Sidebar -->
+    <nav class="sidebar">
+      <div class="sidebar-logo">
+        <div class="sidebar-logo-icon">⬡</div>
+        <span class="sidebar-logo-text">LoanApp</span>
+      </div>
+      <div class="sidebar-nav" id="sidebar-nav">
+        <!-- Injected by JS based on role -->
+      </div>
+      <div class="sidebar-user">
+        <div class="user-avatar" id="user-avatar">JD</div>
+        <div class="user-info">
+          <div class="user-name" id="user-name-display">–</div>
+          <div class="user-role" id="user-role-display">–</div>
+        </div>
+        <button class="logout-btn" onclick="logout()" title="Sign out">⏻</button>
+      </div>
+    </nav>
+
+    <main class="main-content">
+
+      <!-- Dashboard -->
+      <div class="page" id="page-dashboard">
+        <div class="page-header">
+          <h1 class="page-title">Dashboard</h1>
+          <p class="page-subtitle">Overview of your lending portfolio</p>
+        </div>
+        <div class="stats-grid" id="stats-grid">
+          <div class="stat-card gold">
+            <div class="stat-label">Total Applications</div>
+            <div class="stat-value" id="stat-total">–</div>
+            <div class="stat-change">All time</div>
+          </div>
+          <div class="stat-card blue">
+            <div class="stat-label">Pending Review</div>
+            <div class="stat-value" id="stat-pending">–</div>
+            <div class="stat-change">Requires action</div>
+          </div>
+          <div class="stat-card green">
+            <div class="stat-label">Active Loans</div>
+            <div class="stat-value" id="stat-active">–</div>
+            <div class="stat-change">Being repaid</div>
+          </div>
+          <div class="stat-card red">
+            <div class="stat-label">Total Disbursed</div>
+            <div class="stat-value" id="stat-disbursed">–</div>
+            <div class="stat-change">Outstanding: <span id="stat-outstanding">–</span></div>
+          </div>
+        </div>
+        <div class="table-card">
+          <div class="table-header">
+            <div class="table-title">Recent Applications</div>
+            <button class="btn btn-ghost btn-sm" onclick="navigate('applications')">View All →</button>
+          </div>
+          <div id="dashboard-loans">
+            <div class="empty-state"><div class="spinner"></div></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Applications -->
+      <div class="page" id="page-applications">
+        <div class="page-header" style="display:flex;align-items:center;justify-content:space-between">
+          <div>
+            <h1 class="page-title">Loan Applications</h1>
+            <p class="page-subtitle">Manage and review all applications</p>
+          </div>
+          <button class="btn btn-primary" id="new-loan-btn" onclick="openApplyModal()" style="display:none">+ Apply for Loan</button>
+        </div>
+        <div class="table-card">
+          <div class="table-header">
+            <div class="table-title">All Applications</div>
+            <div class="table-filters">
+              <button class="filter-btn active" onclick="filterLoans(null, this)">All</button>
+              <button class="filter-btn" onclick="filterLoans('Pending', this)">Pending</button>
+              <button class="filter-btn" onclick="filterLoans('Approved', this)">Approved</button>
+              <button class="filter-btn" onclick="filterLoans('Active', this)">Active</button>
+              <button class="filter-btn" onclick="filterLoans('Rejected', this)">Rejected</button>
+            </div>
+          </div>
+          <div id="loans-table-container">
+            <div class="empty-state"><div class="spinner"></div></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Apply for Loan -->
+      <div class="page" id="page-apply">
+        <div class="page-header">
+          <h1 class="page-title">Apply for a Loan</h1>
+          <p class="page-subtitle">Fill in your details and get an instant rate estimate</p>
+        </div>
+        <div style="max-width:700px">
+          <div class="table-card" style="padding:2rem">
+            <p class="form-section-title">Loan Details</p>
+            <div class="form-grid">
+              <div class="form-group">
+                <label class="form-label">Loan Type</label>
+                <select class="form-input" id="apply-type" onchange="calcLoan()">
+                  <option value="Personal">Personal Loan</option>
+                  <option value="Home">Home Loan</option>
+                  <option value="Auto">Auto Loan</option>
+                  <option value="Business">Business Loan</option>
+                </select>
+              </div>
+              <div class="form-group">
+                <label class="form-label">Loan Amount ($)</label>
+                <input type="number" class="form-input" id="apply-amount" value="25000" min="1000" max="1000000" oninput="calcLoan()" />
+              </div>
+              <div class="form-group">
+                <label class="form-label">Term (Months)</label>
+                <select class="form-input" id="apply-term" onchange="calcLoan()">
+                  <option value="12">12 months</option>
+                  <option value="24">24 months</option>
+                  <option value="36" selected>36 months</option>
+                  <option value="48">48 months</option>
+                  <option value="60">60 months</option>
+                  <option value="84">84 months</option>
+                  <option value="120">120 months</option>
+                  <option value="180">180 months</option>
+                  <option value="240">240 months</option>
+                  <option value="360">360 months</option>
+                </select>
+              </div>
+              <div class="form-group form-full">
+                <label class="form-label">Purpose</label>
+                <input type="text" class="form-input" id="apply-purpose" placeholder="e.g. Home renovation, debt consolidation..." />
+              </div>
+            </div>
+
+            <p class="form-section-title" style="margin-top:1.5rem">Personal & Financial Info</p>
+            <div class="form-grid">
+              <div class="form-group">
+                <label class="form-label">Annual Income ($)</label>
+                <input type="number" class="form-input" id="apply-income" value="75000" min="0" oninput="calcLoan()" />
+              </div>
+              <div class="form-group">
+                <label class="form-label">Credit Score</label>
+                <input type="number" class="form-input" id="apply-credit" value="720" min="300" max="850" oninput="calcLoan()" />
+              </div>
+              <div class="form-group form-full">
+                <label class="form-label">Employment Status</label>
+                <select class="form-input" id="apply-employment">
+                  <option value="Full-time">Full-time Employed</option>
+                  <option value="Part-time">Part-time Employed</option>
+                  <option value="Self-employed">Self-employed</option>
+                  <option value="Unemployed">Unemployed</option>
+                  <option value="Retired">Retired</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="loan-calc">
+              <div>
+                <div class="calc-item-label">Est. Rate</div>
+                <div class="calc-item-val" id="calc-rate">–%</div>
+              </div>
+              <div>
+                <div class="calc-item-label">Monthly Payment</div>
+                <div class="calc-item-val" id="calc-monthly">$–</div>
+              </div>
+              <div>
+                <div class="calc-item-label">Total Repayable</div>
+                <div class="calc-item-val" id="calc-total">$–</div>
+              </div>
+            </div>
+
+            <div style="margin-top:1.5rem;display:flex;gap:1rem">
+              <button class="btn btn-primary" onclick="submitLoanApplication()" id="submit-loan-btn">Submit Application</button>
+              <button class="btn btn-ghost" onclick="navigate('applications')">Cancel</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+    </main>
+  </div>
+
+  <!-- ═══════════════ LOAN DETAIL MODAL ═══════════════ -->
+  <div class="modal-overlay" id="loan-modal">
+    <div class="modal">
+      <div class="modal-header">
+        <div class="modal-title" id="modal-title">Loan Details</div>
+        <button class="modal-close" onclick="closeModal()">✕</button>
+      </div>
+      <div id="modal-body">Loading...</div>
+    </div>
+  </div>
+
+  <!-- ═══════════════ TOAST ═══════════════ -->
+  <div id="toast">
+    <span id="toast-icon">✓</span>
+    <span id="toast-msg">Done</span>
+  </div>
+
+</div>
+
+<script>
+// ════════════════════════════════════════════════════
+// STATE
+// ════════════════════════════════════════════════════
+const API = '/api';
+let token = localStorage.getItem('loanapp_token');
+let currentUser = JSON.parse(localStorage.getItem('loanapp_user') || 'null');
+let allLoans = [];
+
+// ════════════════════════════════════════════════════
+// UTILS
+// ════════════════════════════════════════════════════
+const $ = id => document.getElementById(id);
+
+function fmt(n) {
+  return new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD', maximumFractionDigits: 0 }).format(n);
+}
+function fmtFull(n) {
+  return new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' }).format(n);
+}
+function fmtDate(d) {
+  if (!d) return '–';
+  return new Date(d).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+}
+
+async function apiFetch(path, opts = {}) {
+  const headers = { 'Content-Type': 'application/json' };
+  if (token) headers['Authorization'] = `Bearer ${token}`;
+  const res = await fetch(API + path, { ...opts, headers });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(data.message || `HTTP ${res.status}`);
+  return data;
+}
+
+function toast(msg, type = 'success') {
+  const el = $('toast');
+  $('toast-msg').textContent = msg;
+  $('toast-icon').textContent = type === 'success' ? '✓' : type === 'error' ? '✕' : 'ℹ';
+  el.className = `show ${type}`;
+  setTimeout(() => el.className = '', 3500);
+}
+
+function badge(status) {
+  const s = status.toLowerCase().replace(' ', '');
+  return `<span class="badge badge-${s}">${status}</span>`;
+}
+
+function openModal() { $('loan-modal').classList.add('open'); }
+function closeModal() { $('loan-modal').classList.remove('open'); }
+
+// ════════════════════════════════════════════════════
+// AUTH
+// ════════════════════════════════════════════════════
+function switchTab(tab) {
+  document.querySelectorAll('.auth-tab').forEach((t, i) => {
+    t.classList.toggle('active', (i === 0 && tab === 'login') || (i === 1 && tab === 'register'));
+  });
+  $('login-form').style.display = tab === 'login' ? '' : 'none';
+  $('register-form').style.display = tab === 'register' ? '' : 'none';
+}
+
+async function doLogin() {
+  const btn = $('login-btn');
+  btn.innerHTML = '<span class="spinner"></span>';
+  try {
+    const data = await apiFetch('/auth/login', {
+      method: 'POST',
+      body: JSON.stringify({ email: $('login-email').value, password: $('login-password').value })
+    });
+    saveSession(data);
+    initApp();
+  } catch (e) {
+    toast(e.message || 'Login failed', 'error');
+  }
+  btn.textContent = 'Sign In';
+}
+
+async function doRegister() {
+  const btn = $('reg-btn');
+  btn.innerHTML = '<span class="spinner"></span>';
+  try {
+    const data = await apiFetch('/auth/register', {
+      method: 'POST',
+      body: JSON.stringify({
+        fullName: $('reg-name').value,
+        email: $('reg-email').value,
+        phone: $('reg-phone').value,
+        password: $('reg-password').value
+      })
+    });
+    saveSession(data);
+    initApp();
+  } catch (e) {
+    toast(e.message || 'Registration failed', 'error');
+  }
+  btn.textContent = 'Create Account';
+}
+
+function saveSession(data) {
+  token = data.token;
+  currentUser = data;
+  localStorage.setItem('loanapp_token', token);
+  localStorage.setItem('loanapp_user', JSON.stringify(data));
+}
+
+function logout() {
+  token = null; currentUser = null;
+  localStorage.removeItem('loanapp_token');
+  localStorage.removeItem('loanapp_user');
+  $('main-app').style.display = 'none';
+  $('auth-screen').style.display = 'grid';
+}
+
+// ════════════════════════════════════════════════════
+// APP INIT
+// ════════════════════════════════════════════════════
+function initApp() {
+  $('auth-screen').style.display = 'none';
+  $('main-app').style.display = 'block';
+
+  // User display
+  $('user-name-display').textContent = currentUser.fullName;
+  $('user-role-display').textContent = currentUser.role;
+  $('user-avatar').textContent = currentUser.fullName.split(' ').map(n => n[0]).join('').toUpperCase();
+
+  // Build nav
+  const nav = $('sidebar-nav');
+  const isStaff = currentUser.role === 'Officer' || currentUser.role === 'Admin';
+  const items = isStaff
+    ? [
+        { id: 'dashboard',    icon: '◈', label: 'Dashboard' },
+        { id: 'applications', icon: '◉', label: 'Applications' },
+      ]
+    : [
+        { id: 'applications', icon: '◉', label: 'My Loans' },
+        { id: 'apply',        icon: '+', label: 'Apply for Loan' },
+      ];
+
+  nav.innerHTML = items.map(i => `
+    <button class="nav-item" id="nav-${i.id}" onclick="navigate('${i.id}')">
+      <span class="nav-icon">${i.icon}</span>${i.label}
+    </button>
+  `).join('');
+
+  // Show apply btn on applications page for applicants
+  if (!isStaff) $('new-loan-btn').style.display = 'inline-flex';
+
+  navigate(isStaff ? 'dashboard' : 'applications');
+  if (isStaff) loadDashboard();
+}
+
+// ════════════════════════════════════════════════════
+// NAVIGATION
+// ════════════════════════════════════════════════════
+function navigate(page) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+  const el = $(`page-${page}`);
+  if (el) el.classList.add('active');
+  const nav = $(`nav-${page}`);
+  if (nav) nav.classList.add('active');
+
+  if (page === 'applications' || page === 'dashboard') loadLoans();
+  if (page === 'apply') calcLoan();
+}
+
+// ════════════════════════════════════════════════════
+// DASHBOARD
+// ════════════════════════════════════════════════════
+async function loadDashboard() {
+  try {
+    const stats = await apiFetch('/loans/dashboard');
+    $('stat-total').textContent = stats.totalApplications;
+    $('stat-pending').textContent = stats.pendingApplications;
+    $('stat-active').textContent = stats.activeLoans;
+    $('stat-disbursed').textContent = fmt(stats.totalDisbursed);
+    $('stat-outstanding').textContent = fmt(stats.totalOutstanding);
+  } catch(e) { console.error(e); }
+}
+
+// ════════════════════════════════════════════════════
+// LOANS
+// ════════════════════════════════════════════════════
+async function loadLoans(status = null) {
+  const url = status ? `/loans?status=${status}` : '/loans';
+  try {
+    allLoans = await apiFetch(url);
+    renderLoansTable(allLoans, $('loans-table-container'));
+    renderLoansTable(allLoans.slice(0, 5), $('dashboard-loans'));
+  } catch(e) {
+    toast(e.message, 'error');
+  }
+}
+
+function filterLoans(status, btn) {
+  document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  if (!status) { renderLoansTable(allLoans, $('loans-table-container')); return; }
+  renderLoansTable(allLoans.filter(l => l.status === status), $('loans-table-container'));
+}
+
+function renderLoansTable(loans, container) {
+  if (!container) return;
+  if (!loans.length) {
+    container.innerHTML = '<div class="empty-state"><div class="empty-icon">📋</div><div class="empty-text">No applications found</div></div>';
+    return;
+  }
+  const isStaff = currentUser.role === 'Officer' || currentUser.role === 'Admin';
+  container.innerHTML = `
+    <table>
+      <thead><tr>
+        <th>#ID</th>
+        ${isStaff ? '<th>Applicant</th>' : ''}
+        <th>Type</th>
+        <th>Amount</th>
+        <th>Term</th>
+        <th>Rate</th>
+        <th>Status</th>
+        <th>Applied</th>
+        <th></th>
+      </tr></thead>
+      <tbody>
+        ${loans.map(l => `
+          <tr>
+            <td><span style="font-family:var(--mono);color:var(--muted)">#${l.id}</span></td>
+            ${isStaff ? `<td><div style="font-weight:500">${l.applicantName}</div><div style="font-size:0.78rem;color:var(--muted)">${l.applicantEmail}</div></td>` : ''}
+            <td>${l.loanType}</td>
+            <td><span style="font-family:var(--mono)">${fmt(l.amount)}</span></td>
+            <td>${l.termMonths}mo</td>
+            <td><span style="font-family:var(--mono);color:var(--accent)">${l.interestRate}%</span></td>
+            <td>${badge(l.status)}</td>
+            <td style="color:var(--muted);font-size:0.83rem">${fmtDate(l.appliedAt)}</td>
+            <td><button class="btn btn-ghost btn-sm" onclick="viewLoan(${l.id})">View</button></td>
+          </tr>
+        `).join('')}
+      </tbody>
+    </table>
+  `;
+}
+
+// ════════════════════════════════════════════════════
+// LOAN DETAIL
+// ════════════════════════════════════════════════════
+async function viewLoan(id) {
+  $('modal-title').textContent = `Loan Application #${id}`;
+  $('modal-body').innerHTML = '<div style="text-align:center;padding:2rem"><div class="spinner"></div></div>';
+  openModal();
+  try {
+    const l = await apiFetch(`/loans/${id}`);
+    const isStaff = currentUser.role === 'Officer' || currentUser.role === 'Admin';
+    const canReview = isStaff && (l.status === 'Pending' || l.status === 'UnderReview');
+    const canDisburse = isStaff && l.status === 'Approved';
+    const canPay = l.status === 'Active';
+
+    const creditColor = l.creditScore >= 750 ? 'var(--green)' : l.creditScore >= 650 ? 'var(--accent)' : 'var(--red)';
+    const creditPct = Math.round((l.creditScore - 300) / 550 * 100);
+
+    $('modal-body').innerHTML = `
+      <div class="detail-grid">
+        <div class="detail-item">
+          <div class="detail-label">Status</div>
+          <div class="detail-value">${badge(l.status)}</div>
+        </div>
+        <div class="detail-item">
+          <div class="detail-label">Loan Type</div>
+          <div class="detail-value">${l.loanType} Loan</div>
+        </div>
+        <div class="detail-item">
+          <div class="detail-label">Amount</div>
+          <div class="detail-value big">${fmt(l.amount)}</div>
+        </div>
+        <div class="detail-item">
+          <div class="detail-label">Monthly Payment</div>
+          <div class="detail-value big">${fmtFull(l.monthlyPayment)}</div>
+        </div>
+        <div class="detail-item">
+          <div class="detail-label">Interest Rate</div>
+          <div class="detail-value">${l.interestRate}% p.a.</div>
+        </div>
+        <div class="detail-item">
+          <div class="detail-label">Term</div>
+          <div class="detail-value">${l.termMonths} months</div>
+        </div>
+        ${isStaff ? `
+        <div class="detail-item">
+          <div class="detail-label">Applicant</div>
+          <div class="detail-value">${l.applicantName}<br><span style="color:var(--muted);font-size:0.82rem">${l.applicantEmail} · ${l.applicantPhone}</span></div>
+        </div>
+        <div class="detail-item">
+          <div class="detail-label">Annual Income</div>
+          <div class="detail-value">${fmt(l.annualIncome)} · ${l.employmentStatus}</div>
+        </div>
+        <div class="detail-item" style="grid-column:1/-1">
+          <div class="detail-label">Credit Score — ${l.creditScore}</div>
+          <div class="credit-bar"><div class="credit-fill" style="width:${creditPct}%;background:${creditColor}"></div></div>
+        </div>
+        ` : ''}
+        <div class="detail-item form-full" style="grid-column:1/-1">
+          <div class="detail-label">Purpose</div>
+          <div class="detail-value">${l.purpose}</div>
+        </div>
+        ${l.reviewNotes ? `
+        <div class="detail-item" style="grid-column:1/-1">
+          <div class="detail-label">Review Notes</div>
+          <div class="detail-value" style="background:rgba(255,255,255,0.03);padding:0.75rem;border-radius:8px;border:1px solid var(--border)">${l.reviewNotes}</div>
+        </div>` : ''}
+      </div>
+
+      ${canReview ? `
+      <div style="border-top:1px solid var(--border);padding-top:1.25rem;margin-top:0.5rem">
+        <div class="form-label" style="margin-bottom:0.5rem">Review Notes</div>
+        <textarea class="form-input" id="review-notes" rows="2" placeholder="Add notes (optional)..." style="resize:vertical"></textarea>
+        <div class="review-actions">
+          <button class="btn btn-success" onclick="reviewLoan(${l.id}, 'approve')">✓ Approve</button>
+          <button class="btn btn-ghost" onclick="reviewLoan(${l.id}, 'review')">⟳ Mark Under Review</button>
+          <button class="btn btn-danger" onclick="reviewLoan(${l.id}, 'reject')">✕ Reject</button>
+        </div>
+      </div>` : ''}
+
+      ${canDisburse ? `
+      <div style="border-top:1px solid var(--border);padding-top:1.25rem;margin-top:0.5rem">
+        <button class="btn btn-primary" onclick="disburseLoan(${l.id})">💸 Disburse Loan & Generate Schedule</button>
+      </div>` : ''}
+
+      ${l.payments && l.payments.length > 0 ? `
+      <div style="margin-top:1.5rem">
+        <div style="font-family:var(--serif);font-size:1rem;margin-bottom:1rem;color:var(--accent)">Payment Schedule</div>
+        <div style="font-size:0.75rem;display:grid;grid-template-columns:40px 1fr 1fr 1fr 1fr 80px;gap:0;padding:0.5rem 1rem;color:var(--muted);text-transform:uppercase;letter-spacing:0.06em">
+          <span>#</span><span>Due</span><span>Payment</span><span>Principal</span><span>Interest</span><span>Status</span>
+        </div>
+        ${l.payments.map((p, i) => `
+          <div class="payment-row ${p.status === 'Paid' ? 'paid' : ''}">
+            <span class="payment-num">${i+1}</span>
+            <span>${fmtDate(p.dueDate)}</span>
+            <span style="font-family:var(--mono)">${fmtFull(p.amount)}</span>
+            <span style="font-family:var(--mono);font-size:0.8rem">${fmtFull(p.principal)}</span>
+            <span style="font-family:var(--mono);font-size:0.8rem;color:var(--muted)">${fmtFull(p.interest)}</span>
+            <span>
+              ${p.status !== 'Paid' && canPay
+                ? `<button class="btn btn-sm btn-success" onclick="makePayment(${l.id}, ${p.id})">Pay</button>`
+                : badge(p.status)}
+            </span>
+          </div>
+        `).join('')}
+      </div>` : ''}
+    `;
+  } catch(e) {
+    $('modal-body').innerHTML = `<div class="empty-state"><div class="empty-text" style="color:var(--red)">${e.message}</div></div>`;
+  }
+}
+
+async function reviewLoan(id, action) {
+  const notes = $('review-notes')?.value || '';
+  try {
+    await apiFetch(`/loans/${id}/review`, { method: 'PUT', body: JSON.stringify({ action, notes }) });
+    toast(`Loan ${action}d successfully`, 'success');
+    closeModal();
+    loadLoans();
+    loadDashboard();
+  } catch(e) { toast(e.message, 'error'); }
+}
+
+async function disburseLoan(id) {
+  try {
+    await apiFetch(`/loans/${id}/disburse`, { method: 'PUT' });
+    toast('Loan disbursed and payment schedule created!', 'success');
+    closeModal();
+    loadLoans();
+    loadDashboard();
+  } catch(e) { toast(e.message, 'error'); }
+}
+
+async function makePayment(loanId, paymentId) {
+  try {
+    await apiFetch(`/loans/${loanId}/payments/${paymentId}`, { method: 'POST' });
+    toast('Payment recorded!', 'success');
+    viewLoan(loanId); // refresh
+    loadLoans();
+  } catch(e) { toast(e.message, 'error'); }
+}
+
+// ════════════════════════════════════════════════════
+// LOAN CALCULATOR & APPLICATION
+// ════════════════════════════════════════════════════
+const RATES = { Personal: 12.5, Home: 7.5, Auto: 9.0, Business: 11.0 };
+
+function calcLoan() {
+  const type     = $('apply-type')?.value || 'Personal';
+  const amount   = parseFloat($('apply-amount')?.value || 0);
+  const term     = parseInt($('apply-term')?.value || 36);
+  const credit   = parseInt($('apply-credit')?.value || 700);
+  const base     = RATES[type] || 12;
+  const adj      = credit >= 750 ? -1.5 : credit >= 700 ? -0.5 : credit >= 650 ? 0 : credit >= 600 ? 1.5 : 3;
+  const rate     = Math.max(3, base + adj);
+  const r        = rate / 100 / 12;
+  const monthly  = r === 0 ? amount / term : amount * (r * Math.pow(1+r, term)) / (Math.pow(1+r, term) - 1);
+  const total    = monthly * term;
+
+  if ($('calc-rate'))    $('calc-rate').textContent    = `${rate.toFixed(1)}%`;
+  if ($('calc-monthly')) $('calc-monthly').textContent = fmtFull(monthly);
+  if ($('calc-total'))   $('calc-total').textContent   = fmtFull(total);
+}
+
+function openApplyModal() { navigate('apply'); }
+
+async function submitLoanApplication() {
+  const btn = $('submit-loan-btn');
+  btn.innerHTML = '<span class="spinner"></span> Submitting…';
+  try {
+    await apiFetch('/loans', {
+      method: 'POST',
+      body: JSON.stringify({
+        loanType:         $('apply-type').value,
+        amount:           parseFloat($('apply-amount').value),
+        termMonths:       parseInt($('apply-term').value),
+        purpose:          $('apply-purpose').value,
+        annualIncome:     parseFloat($('apply-income').value),
+        creditScore:      parseInt($('apply-credit').value),
+        employmentStatus: $('apply-employment').value
+      })
+    });
+    toast('Application submitted! We\'ll review it shortly.', 'success');
+    navigate('applications');
+  } catch(e) { toast(e.message, 'error'); }
+  btn.textContent = 'Submit Application';
+}
+
+// ════════════════════════════════════════════════════
+// BOOT
+// ════════════════════════════════════════════════════
+if (token && currentUser) {
+  initApp();
+} else {
+  $('auth-screen').style.display = 'grid';
+}
+
+// Press Enter to login
+document.addEventListener('keydown', e => {
+  if (e.key === 'Enter') {
+    if ($('login-form').style.display !== 'none') doLogin();
+    else if ($('register-form').style.display !== 'none') doRegister();
+  }
+});
+</script>
+</body>
+</html>
